@@ -252,6 +252,12 @@ prev_odom_stamp_ != rclcpp::Time(0LL, prev_odom_stamp_.get_clock_type()) // OK. 
 +RCLCPP_WARN_STREAM(this->get_logger(), "Odometry timeout. Last odometry stamp: " << prev_odom_stamp_.seconds());
 ```
 
+ROS 2 does not support `Duration::sleep`. Replace it with `rclcpp::sleep_for`
+
+```diff
+-ros::Duration(0.5).sleep();
++rclcpp::sleep_for(std::chrono::milliseconds(500));
+```
 
 ## Timer
 
