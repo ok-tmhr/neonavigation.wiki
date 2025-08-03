@@ -60,7 +60,18 @@ Parameters should normally be declared first. They are captured by node namespac
 
 Latch option is available with QoS reliability of transient local.
 
-A callback is registered with `std::bind` and placeholders.
+```diff
+-pub_status_ = pnh_.advertise<trajectory_tracker_msgs::TrajectoryTrackerStatus>("status", 10, true);
++pub_status_ = this->create_publisher<trajectory_tracker_msgs::msg::TrajectoryTrackerStatus>("~/status", rclcpp::QoS(10).transient_local());
+```
+
+There is not any replacement of `ros::TransportHints().tcpNoDelay(true)` in ROS 2.
+
+```diff
+-  sub_path_velocity_ = nh_.subscribe<trajectory_tracker_msgs::PathWithVelocity>(
+-      "path_velocity", 2,
+-      boost::bind(&TrackerNode::cbPath<trajectory_tracker_msgs::PathWithVelocity>, this, _1));
+```
 
 Timer callback has no arguments.
 
@@ -212,6 +223,25 @@ TrackerNode::TrackerNode()
 }
 ```
 
+## Timer
+
+Timer object cannot stop in ROS 2, so cancel or recreate it.
+
+```diff
+-    if (odom_timeout_timer_.isValid())
+-    {
+-      odom_timeout_timer_.setPeriod(ros::Duration(odom_timeout_sec_), true);
+-    }
+-    else
+-    {
+-      odom_timeout_timer_ =
+-          nh_.createTimer(ros::Duration(odom_timeout_sec_), &TrackerNode::cbOdomTimeout, this, true, true);
+-    }
++      odom_timeout_timer_ = this->create_wall_timer(
++        std::chrono::duration<double>(odom_timeout_sec_),
++        std::bind(&TrackerNode::cbOdomTimeout, this));
+```
+
 
 ## Logging
 
@@ -223,6 +253,11 @@ Replace macros with `RCLCPP_*` and use a named logger linked to node instance.
 ```
 
 Throttle logging has changed the unit of time period from seconds to milliseconds.
+
+```diff
+-ROS_ERROR_THROTTLE(1.0, "path_velocity.velocity.x must be positive");
++RCLCPP_ERROR_THROTTLE(this->get_logger(), *this->get_clock(), 1000, "path_velocity.velocity.x must be positive");
+```
 
 ## Interface
 
@@ -297,12 +332,11 @@ Replace `boost` library with `std` library.
 +using std::placeholders::_1;
 -srv_im_fb_.insert(mark, boost::bind(&ServerNode::processFeedback, this, _1));
 +srv_im_fb_->insert(mark, std::bind(&ServerNode::processFeedback, this, _1));
-
 ```
 
 ## Dynamic reconfigure
 
-ROS 2 does not support dynamic reconfigure server. Instead, use 
+ROS 2 does not support dynamic reconfigure server. Instead, use `rclcpp::ParameterEventHandler`. See documentation.
 
 ## Metadata
 
