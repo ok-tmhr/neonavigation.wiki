@@ -8,6 +8,10 @@
 +#include <rclcpp/rclcpp.hpp>
 +#include <std_msgs/msg/bool.hpp>
 +#include <std_srvs/srv/empty.hpp>
+
+-#include <trajectory_tracker_msgs/ChangePath.h>
++#include <trajectory_tracker_msgs/srv/change_path.hpp>
+
 ```
 
 ## Namespace
@@ -21,6 +25,23 @@
 -std_srvs::Empty
 +std_msgs::msg::Bool
 +std_srvs::srv::Empty
+
+-trajectory_tracker_msgs::ChangePath
++trajectory_tracker_msgs::srv::ChangePath
+```
+
+```diff
+-ros::Time(0)
++rclcpp::Time(0)
+
+-ros::Duration(0)
++rclcpp::Duration(0, 0)
+
+-ros::init(argc, argv, "trajectory_tracker")
++rclcpp::init(argc, argv)
+
+-ROS_INFO("%d", 3)
++RCLCPP_INFO(this->get_logger(), "%d", 3)
 ```
 
 ## ROS Parameter
@@ -216,6 +237,38 @@ void SaverNode::cbPath(const nav_msgs::msg::Path::ConstPtr& msg)
 
   ofs.write(reinterpret_cast<char*>(serialized_msg->get_rcl_serialized_message().buffer), serialized_msg->size());
 }
+```
+
+As well as deserialization:
+
+for ROS 1,
+
+```cpp
+    ros::serialization::IStream stream(buffer_.get(), serial_size_);
+    ros::serialization::deserialize(stream, path_);
+```
+
+and for ROS 2,
+
+```cpp
+    rclcpp::SerializedMessage serialized_msg(serial_size_);
+    std::memcpy(serialized_msg.get_rcl_serialized_message().buffer, buffer_.data(), serial_size_);
+    rclcpp::Serialization<nav_msgs::msg::Path> serializer;
+    serializer.deserialize_message(&serialized_msg, &path_);
+```
+
+## Library
+
+Replace `boost` library with `std` library.
+
+```diff
+-boost::shared_array<uint8_t>
++std::vector<uint8_t>
+
++using std::placeholders::_1;
+-srv_im_fb_.insert(mark, boost::bind(&ServerNode::processFeedback, this, _1));
++srv_im_fb_->insert(mark, std::bind(&ServerNode::processFeedback, this, _1));
+
 ```
 
 ## Metadata
