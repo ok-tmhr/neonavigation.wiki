@@ -45,7 +45,11 @@ A callback is registered with `std::bind` and placeholders.
 
 ### `tf2::toMsg(const tf2::Quaternion&)`
 
-include `tf2_geometry_msgs/tf2_geometry_msgs.hpp`
+Include `tf2_geometry_msgs/tf2_geometry_msgs.hpp`
+
+### `ros`
+
+Replace `ros::spinOnce` with `rclcpp::spin_some` because `rclcpp` does not support `spin_once`.
 
 ## Tf
 
@@ -101,13 +105,39 @@ Publishers, subscriptions, nodes, and etc are defined as shared pointers.
 -ros::Publisher pub_path_;
 
 rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr pub_path_;
-
-
 ```
+
+```diff
+int main(int argc, char** argv)
+{
+-  ros::init(argc, argv, "trajectory_recorder");
++  rclcpp::init(argc, argv);
+
+-  RecorderNode rec;
+-  rec.spin();
+
++  auto rec = std::make_shared<RecorderNode>();
++  rec->spin();
+
+  return 0;
+}
+```
+
+Note that a node name is passed to node constructor instead of `ros::init`.
+
+A spin function receives node as a shared pointer.
+
+```diff
+-ros::spinOnce();
++rclcpp::spin_some(shared_from_this());
+```
+
+> [!Note]
+> `shared_from_this()` is valid only in the scope of Node class. Otherwise, pass node instance created by `std::make_shared`.
 
 ## Service
 
-Service server callback changes.
+Service server callback has changed its signature and return type.
 
 ```diff
 -  bool clearPath(std_srvs::Empty::Request& req,
@@ -115,6 +145,77 @@ Service server callback changes.
 +  void clearPath(std_srvs::srv::Empty::Request::SharedPtr req,
 +                 std_srvs::srv::Empty::Response::SharedPtr res);
 
+```
+
+## Time
+
+Use `this->now()` instead of `ros::Time::now()`, or use rclcpp::Clock::now outside of Node.
+
+```cpp
+rclcpp::Clock clock;
+clock.now();
+```
+
+`rclcpp::Duration` does not have constructor for a floating value. Use `rclcpp::Duration::from_seconds` instead.
+
+```diff
+-ros::Duration(0.2)
++rclcpp::Duration::from_seconds(0.2)
+```
+
+## Logging
+
+Replace macros with `RCLCPP_*` and use a named logger linked to node instance.
+
+```diff
+-ROS_WARN("TF exception: %s", e.what());
++RCLCPP_WARN(this->get_logger(), "TF exception: %s", e.what());
+```
+
+Throttle logging has changed the unit of time period from seconds to milliseconds.
+
+## Interface
+
+`std_msgs::Header` no longer has a `seq` field.
+
+## Serialization
+
+ROS 1 serializes a message with `ros::serialization` and `boost::shared_array`:
+
+```cpp
+void SaverNode::cbPath(const nav_msgs::Path::ConstPtr& msg)
+{
+  std::ofstream ofs(filename_.c_str());
+
+  uint32_t serial_size = ros::serialization::serializationLength(*msg);
+  ROS_INFO("Size: %d\n", (int)serial_size);
+  boost::shared_array<uint8_t> buffer(new uint8_t[serial_size]);
+
+  ros::serialization::OStream stream(buffer.get(), serial_size);
+  ros::serialization::serialize(stream, *msg);
+
+  ofs.write(reinterpret_cast<char*>(buffer.get()), serial_size);
+}
+```
+
+ROS 2 does it with serialization and serialized message.
+
+```cpp
+#include <rclcpp/serialization.hpp>
+#include <rclcpp/serialized_message.hpp>
+
+void SaverNode::cbPath(const nav_msgs::msg::Path::ConstPtr& msg)
+{
+  std::ofstream ofs(filename_.c_str());
+
+  auto serialized_msg = std::make_shared<rclcpp::SerializedMessage>();
+  rclcpp::Serialization<nav_msgs::msg::Path> serializer;
+  serializer.serialize_message(msg.get(), serialized_msg.get());
+
+  RCLCPP_INFO(this->get_logger(), "Size: %d\n", (int)serialized_msg->size());
+
+  ofs.write(reinterpret_cast<char*>(serialized_msg->get_rcl_serialized_message().buffer), serialized_msg->size());
+}
 ```
 
 ## Metadata
