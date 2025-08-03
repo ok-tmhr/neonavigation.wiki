@@ -238,16 +238,24 @@ prev_odom_stamp_ != rclcpp::Time() // NG. Right hand may have different time sou
 prev_odom_stamp_ != rclcpp::Time(0LL, prev_odom_stamp_.get_clock_type()) // OK. Right hand always has the same time source.
 ```
 
-`builtin_interfaces::msg::Time` has no operator(-) with `rclcpp::Time`. Use `rclcpp::Time::operator-`
+`builtin_interfaces::msg::Time` has no operator(-) with `rclcpp::Time`. Use `rclcpp::Time::operator-`.
 
 ```diff
 -const double dt = std::min(max_dt_, (odom->header.stamp - prev_odom_stamp_).toSec());
 +const double dt = std::min(max_dt_, (rclcpp::Time(odom->header.stamp) - prev_odom_stamp_).seconds());
 ```
 
+`rclcpp::Time` has no automatic conversion to string. Use `rclcpp::Time::seconds` as
+
+```diff
+-ROS_WARN_STREAM("Odometry timeout. Last odometry stamp: " << prev_odom_stamp_);
++RCLCPP_WARN_STREAM(this->get_logger(), "Odometry timeout. Last odometry stamp: " << prev_odom_stamp_.seconds());
+```
+
+
 ## Timer
 
-Timer object cannot stop in ROS 2, so cancel or recreate it.
+Timer object cannot stop or change period in ROS 2, so cancel or recreate it.
 
 ```diff
 -    if (odom_timeout_timer_.isValid())
@@ -264,6 +272,10 @@ Timer object cannot stop in ROS 2, so cancel or recreate it.
 +        std::bind(&TrackerNode::cbOdomTimeout, this));
 ```
 
+> [!Note]
+> `create_wall_timer` cannot receive `Duration` instance, so convert it into `std::chrono::duration`
+
+In addition, ROS 2 timer always starts automatically and does not support for one-shot event. Instead, call cancel method properly.
 
 ## Logging
 
