@@ -62,6 +62,13 @@ Latch option is available with QoS reliability of transient local.
 
 A callback is registered with `std::bind` and placeholders.
 
+Timer callback has no arguments.
+
+```diff
+-  void cbTimer(const ros::TimerEvent&);
++  void cbTimer();
+```
+
 ## API
 
 ### `tf2::toMsg(const tf2::Quaternion&)`
@@ -184,6 +191,28 @@ clock.now();
 +rclcpp::Duration::from_seconds(0.2)
 ```
 
+Initialize `rclcpp::Timer` member with RCL_ROS_TIME because it initialize with clock type by default, RCL_SYSTEM_TIME, while node clock referred by `this->get_clock()` has RCL_ROS_TIME. Time with different clock type cannot operate and it will raise runtime error like:
+
+```cpp
+rclcpp::Time prev_odom_stamp_;
+rclcpp::Duration time_elapsed = this->get_clock()->now() - prev_odom_stamp_;
+
+// -> std::runtime_error' what(): can't subtract times with different time sources
+```
+
+Do initialize with RCL_ROS_TIME as following:
+
+```cpp
+TrackerNode::TrackerNode()
+  : rclcpp::Node("trajectory_tracker")
+  , is_path_updated_(false)
+  , prev_odom_stamp_(0LL, RCL_ROS_TIME)
+{
+
+}
+```
+
+
 ## Logging
 
 Replace macros with `RCLCPP_*` and use a named logger linked to node instance.
@@ -270,6 +299,10 @@ Replace `boost` library with `std` library.
 +srv_im_fb_->insert(mark, std::bind(&ServerNode::processFeedback, this, _1));
 
 ```
+
+## Dynamic reconfigure
+
+ROS 2 does not support dynamic reconfigure server. Instead, use 
 
 ## Metadata
 
