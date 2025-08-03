@@ -90,6 +90,14 @@ Include `tf2_geometry_msgs/tf2_geometry_msgs.hpp`
 
 Replace `ros::spinOnce` with `rclcpp::spin_some` because `rclcpp` does not support `spin_once`.
 
+### `tf2_ros`
+
+`tf2_ros` provide convenient conversion between tf2 time object and ROS time object.
+
+- `tf2::Duration` and `rclcpp::Duration` / `builtin_interfaces::msg::Duration`
+- `tf2::TimePoint` and `rclcpp::Time` / `builtin_interfaces::msg::Time`
+- `builtin_interfaces::msg::Time` to seconds (double)
+
 ## Tf
 
 include `tf2_ros/buffer.h` for `tf2_ros::Buffer`.
@@ -221,6 +229,20 @@ TrackerNode::TrackerNode()
 {
 
 }
+```
+
+Comparison must have the same time source as well:
+
+```cpp
+prev_odom_stamp_ != rclcpp::Time() // NG. Right hand may have different time source with the left.
+prev_odom_stamp_ != rclcpp::Time(0LL, prev_odom_stamp_.get_clock_type()) // OK. Right hand always has the same time source.
+```
+
+`builtin_interfaces::msg::Time` has no operator(-) with `rclcpp::Time`. Use `rclcpp::Time::operator-`
+
+```diff
+-const double dt = std::min(max_dt_, (odom->header.stamp - prev_odom_stamp_).toSec());
++const double dt = std::min(max_dt_, (rclcpp::Time(odom->header.stamp) - prev_odom_stamp_).seconds());
 ```
 
 ## Timer
