@@ -65,6 +65,9 @@ Latch option is available with QoS reliability of transient local.
 +pub_status_ = this->create_publisher<trajectory_tracker_msgs::msg::TrajectoryTrackerStatus>("~/status", rclcpp::QoS(10).transient_local());
 ```
 
+> [!CAUTION]
+> Full migration of latch transport requires subscriptions the same policy (transient local) as publisher.
+
 There is not any replacement of `ros::TransportHints().tcpNoDelay(true)` in ROS 2.
 
 ```diff
@@ -196,7 +199,7 @@ Service server callback has changed its signature and return type.
 
 ## Time
 
-Use `this->now()` instead of `ros::Time::now()`, or use rclcpp::Clock::now outside of Node.
+Use `this->now()` instead of `ros::Time::now()`, and `rclcpp::Clock::now` instead of `ros::WallTime::now`.
 
 ```cpp
 rclcpp::Clock clock;
@@ -231,6 +234,15 @@ TrackerNode::TrackerNode()
 }
 ```
 
+The default clock type differs by use cases:
+
+- RCL_ROS_TIME
+  - rclcpp::Time(builtin_interfaces::msg::Time)
+  - rclcpp::Time::operator=(builtin_interfaces::msg::Time) when rclcpp::Time has RCL_ROS_TIME clock type
+- RCL_SYSTEM_TIME
+  - rclcpp::Time()
+  - rclcpp::Time::operator=(builtin_interfaces::msg::Time) when rclcpp::Time has RCL_SYSTEM_TIME clock type
+
 Comparison must have the same time source as well:
 
 ```cpp
@@ -257,6 +269,13 @@ ROS 2 does not support `Duration::sleep`. Replace it with `rclcpp::sleep_for`
 ```diff
 -ros::Duration(0.5).sleep();
 +rclcpp::sleep_for(std::chrono::milliseconds(500));
+```
+
+replace `ros::Time::isSimTime()` with `use_sim_time` parameter.
+
+```diff
+-ros::Time::isSimTime() && last_joy_msg_ == ros::Time(0)
++this->get_parameter("use_sim_time").as_bool() && last_joy_msg_ == rclcpp::Time(0LL, RCL_ROS_TIME)
 ```
 
 ## Timer
