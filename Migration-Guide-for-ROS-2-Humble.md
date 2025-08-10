@@ -423,6 +423,17 @@ ROS 2 does not support dynamic reconfigure server. Instead, use `rclcpp::Paramet
 +  </export>
 ```
 
+### CMakeLists.txt
+
+`ament_cmake` must install additional directory explicitly, while `catkin` automatically install package directories.
+
+You want to install launch, config, test data, etc.
+
+```cmake
+install(DIRECTORY data
+  DESTINATION share/${PROJECT_NAME}/test
+)
+```
 
 
 
