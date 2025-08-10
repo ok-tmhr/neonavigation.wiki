@@ -447,6 +447,17 @@ Replace `<test>` with `<executable>`
 +  </executable>
 ```
 
+ROS 2 does not support rostest. Use `gtest` and `ros2 launch`
+
+```diff
+-add_rostest_gtest(test_map_organizer
+-  test/map_organizer_rostest.test
++ament_add_gtest(test_map_organizer
+  src/test_map_organizer.cpp
+)
+```
+
+
 ### Launch
 
 Launch files has changed its format in `.xml` as following:
