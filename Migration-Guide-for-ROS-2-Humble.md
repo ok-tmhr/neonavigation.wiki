@@ -435,5 +435,40 @@ install(DIRECTORY data
 )
 ```
 
+### Tests
+
+Replace `<test>` with `<executable>`
+
+```diff
+-  <test test-name="test_map_organizer" pkg="map_organizer" type="test_map_organizer">
+-    <param name="file_prefix" value="$(arg tmpfile_prefix)" />
+-  </test>
++  <executable name="test_map_organizer" cmd="./build/map_organizer/test/test_map_organizer --ros-args -p file_prefix:=$(var tmpfile_prefix)" output="screen">
++  </executable>
+```
+
+### Launch
+
+Launch files has changed its format in `.xml` as following:
+
+- Namespace has moved from <group> to <node> as `namespace` attribute
+- Use exec instead of type in <node>
+- Replace `arg` substitution with `var`
+
+```diff
+-  <group ns="saved">
+-    <node pkg="map_organizer" type="tie_maps" name="tie_maps2" output="screen" respawn="true">
++  <group>
++    <node pkg="map_organizer" exec="tie_maps" name="tie_maps2" output="screen" respawn="true" namespace="saved">
+      <param name="map_files"
+-        value="$(arg tmpfile_prefix)0.yaml,$(arg tmpfile_prefix)1.yaml" />
++        value="$(var tmpfile_prefix)0.yaml,$(var tmpfile_prefix)1.yaml" />
+      <param name="frame_id" value="map_ground" />
+    </node>
+  </group>
+
+-  <node pkg="map_organizer" type="select_map" name="select_map" output="screen" />
++  <node pkg="map_organizer" exec="select_map" name="select_map" output="screen" />
+```
 
 
