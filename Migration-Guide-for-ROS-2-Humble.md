@@ -111,10 +111,12 @@ include `tf2_ros/buffer.h` for `tf2_ros::Buffer`.
 -tf2_ros::Buffer tfbuf_;
 -tf2_ros::TransformListener tfl_;
 -tf2_ros::TransformBroadcaster tfb_;
+-tf2_ros::StaticTransformBroadcaster tf_static_broadcaster_;
 
 +std::unique_ptr<tf2_ros::Buffer> tfbuf_;
 +std::shared_ptr<tf2_ros::TransformListener> tfl_;
 +std::unique_ptr<tf2_ros::TransformBroadcaster> tfb_;
++std::unique_ptr<tf2_ros::StaticTransformBroadcaster> tf_static_broadcaster_;
 
 RecorderNode::RecorderNode()
   : rclcpp::Node("trajectory_recorder")
@@ -123,6 +125,8 @@ RecorderNode::RecorderNode()
 
 +  tfbuf_ = std::make_unique<tf2_ros::Buffer>(this->get_clock());
 +  tfl_ = std::make_shared<tf2_ros::TransformListener>(*tfbuf_);
++  tfb_= std::make_unique<tf2_ros::TransformBroadcaster>(*this);
++  tf_static_broadcaster_ = std::make_unique<tf2_ros::StaticTransformBroadcaster>(this);
 
 }
 ```
