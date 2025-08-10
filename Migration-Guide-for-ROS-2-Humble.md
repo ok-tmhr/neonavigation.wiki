@@ -451,8 +451,8 @@ Replace `<test>` with `<executable>`
 
 Launch files has changed its format in `.xml` as following:
 
-- Namespace has moved from <group> to <node> as `namespace` attribute
-- Use exec instead of type in <node>
+- Namespace has moved from `<group>` to `<node>` as `namespace` attribute
+- Use exec instead of type in `<node>`
 - Replace `arg` substitution with `var`
 
 ```diff
